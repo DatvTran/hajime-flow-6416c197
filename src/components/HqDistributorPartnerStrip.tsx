@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight, Truck } from "lucide-react";
 import { getDistributorOrganizations, type DistributorOrganizationRow } from "@/lib/api-v1-mutations";
 import { isSeedDemoDistributorOrg } from "@/lib/normalize-app-data";
+import { partnerPathForOrg } from "@/lib/hq-distributor-orgs";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { HqOperatorCard, HqOperatorCardHead } from "@/components/hq/HqOperatorUi";
 

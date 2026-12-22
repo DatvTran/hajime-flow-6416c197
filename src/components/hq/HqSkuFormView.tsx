@@ -4,6 +4,7 @@ import { ArrowLeft, Box, Check } from "lucide-react";
 import type { Product } from "@/data/mockData";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
 import {
   parsePriceInput,
   productFromAvailability,

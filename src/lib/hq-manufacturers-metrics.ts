@@ -2,6 +2,7 @@ import type { Account, PurchaseOrder } from "@/data/mockData";
 import type { ManufacturerProfile } from "@/types/app-data";
 import { mergeHqManufacturerAccountsForDisplay } from "@/lib/hq-manufacturers-demo";
 import {
+  HQ_MANUFACTURER_PARTNER_IDS,
   configToListRow,
   hydratePartnerConfigsFromProfiles,
   isHqManufacturerPartnerId,

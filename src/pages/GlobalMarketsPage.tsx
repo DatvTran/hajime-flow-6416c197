@@ -15,7 +15,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useAppData } from "@/contexts/AppDataContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { isHqOperatorRole, scopeAppDataForHqOperator } from "@/lib/hq-order-scope";
-import { GlobalMarketsSkeleton } from "@/components/skeletons";
 import {
   computeAnchorMarketsSnapshot,
   countActiveMarkets,
@@ -449,10 +448,6 @@ function OpsTimeline({
 }) {
   if (shipments.length === 0) {
     return <p className="text-sm text-muted-foreground">No shipments in app data — check Shipments after orders flow.</p>;
-  }
-
-  if (loading) {
-    return <GlobalMarketsSkeleton />;
   }
 
   return (

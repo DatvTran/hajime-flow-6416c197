@@ -34,6 +34,7 @@ import { buildOutboundShipmentForOrder } from "@/lib/order-shipment";
 import { filterWholesaleOrdersForHq, isHqOperatorRole } from "@/lib/hq-order-scope";
 import { mergeHqWholesaleOrdersForDisplay } from "@/lib/hq-orders-demo";
 import { HqDistributorPartnerStrip } from "@/components/HqDistributorPartnerStrip";
+import { downloadSalesOrdersCsv } from "@/lib/export-orders-csv";
 import { HqReplenishmentOrdersView } from "@/components/hq/HqReplenishmentOrdersView";
 import { HqDistributorOrdersView } from "@/components/hq/HqDistributorOrdersView";
 import { useLanguage } from "@/contexts/LanguageContext";
