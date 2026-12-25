@@ -8,7 +8,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.{test,spec}.{ts,tsx}", "server/routes/**/*.test.mjs"],
+    include: ["src/**/*.{test,spec}.{ts,tsx}", "server/routes/**/*.test.mjs", "server/lib/portal-data-scope.test.mjs"],
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },

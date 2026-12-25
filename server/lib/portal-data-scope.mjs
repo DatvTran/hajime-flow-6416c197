@@ -59,11 +59,12 @@ export function applySalesRepOrdersScope(qb, db, tenantId, user) {
   const userId = user?.userId;
 
   return qb.where(function scopeRepOrders() {
-    this.whereRaw('LOWER(TRIM(COALESCE(sales_orders.sales_rep, ?))) = ?', ['', repNorm]);
+    // sales_orders has no sales_rep column: ownership comes from the creator or the account.
+    this.whereRaw('1 = 0');
     if (userId) {
-      this.orWhereIn('sales_orders.account_id', function sub() {
-        sub
-          .select('id')
+      this.orWhere('sales_orders.created_by', userId);
+      this.orWhereIn('sales_orders.account_id', function () {
+        this.select('id')
           .from('accounts')
           .where({ tenant_id: tenantId })
           .whereNull('deleted_at')
@@ -74,9 +75,9 @@ export function applySalesRepOrdersScope(qb, db, tenantId, user) {
             );
           });
       });
-      this.orWhereIn('sales_orders.account_id', function crmSub() {
-        crmSub
-          .select('linked_account_id')
+      // team_members.linked_account_id is a string column; accounts use bigint ids.
+      this.orWhereIn(db.raw('sales_orders.account_id::text'), function () {
+        this.select('linked_account_id')
           .from('team_members')
           .where({ tenant_id: tenantId, crm_requested_by_user_id: userId })
           .whereNotNull('linked_account_id');
@@ -85,26 +86,33 @@ export function applySalesRepOrdersScope(qb, db, tenantId, user) {
   });
 }
 
+/*
+ * The async scope helpers below return `{ query }`, never a bare builder: knex builders are
+ * thenable, so returning one from an async function executes it and the caller gets rows.
+ */
+
 export async function applyDistributorOrdersScope(qb, db, tenantId, user) {
   const ids = await distributorManagedAccountIds(db, tenantId, user?.userId);
-  if (ids.length === 0) return qb.whereRaw('1 = 0');
-  return qb.whereIn('sales_orders.account_id', ids);
+  if (ids.length === 0) return { query: qb.whereRaw('1 = 0') };
+  return { query: qb.whereIn('sales_orders.account_id', ids) };
 }
 
 export async function applyRetailOrdersScope(qb, db, tenantId, user) {
   const ctx = await retailPortalContext(db, tenantId, user);
-  if (!ctx?.accountId) return qb.whereRaw('1 = 0');
-  return qb.where('sales_orders.account_id', ctx.accountId);
+  if (!ctx?.accountId) return { query: qb.whereRaw('1 = 0') };
+  return { query: qb.where('sales_orders.account_id', ctx.accountId) };
 }
 
 export async function applyPortalOrdersScope(qb, db, tenantId, user) {
   const role = user?.role;
   if (role === Role.DISTRIBUTOR) return applyDistributorOrdersScope(qb, db, tenantId, user);
   if (role === Role.SALES_REP || role === Role.SALES) {
-    return applySalesRepOrdersScope(qb, db, tenantId, user);
+    return { query: applySalesRepOrdersScope(qb, db, tenantId, user) };
   }
   if (role === Role.RETAIL) return applyRetailOrdersScope(qb, db, tenantId, user);
-  return qb;
+  // Distilleries work from purchase orders; never show them the brand's customer orders.
+  if (role === Role.MANUFACTURER) return { query: qb.whereRaw('1 = 0') };
+  return { query: qb };
 }
 
 function salesOrderIdsSubquery(db, tenantId, accountIds) {
@@ -117,10 +125,11 @@ function salesOrderIdsSubquery(db, tenantId, accountIds) {
 
 export async function applyRetailShipmentsScope(qb, db, tenantId, user) {
   const ctx = await retailPortalContext(db, tenantId, user);
-  if (!ctx?.accountId) return qb.whereRaw('1 = 0');
-  return qb
+  if (!ctx?.accountId) return { query: qb.whereRaw('1 = 0') };
+  const query = qb
     .where('shipments.order_type', 'sales_order')
     .whereIn('shipments.order_id', salesOrderIdsSubquery(db, tenantId, [ctx.accountId]));
+  return { query };
 }
 
 export async function applySalesRepShipmentsScope(qb, db, tenantId, user) {
@@ -146,14 +155,16 @@ export async function applySalesRepShipmentsScope(qb, db, tenantId, user) {
 
   ids = [...new Set(ids.map(String))];
   if (ids.length === 0) {
-    return qb
+    const query = qb
       .where('shipments.order_type', 'sales_order')
       .whereRaw('1 = 0');
+    return { query };
   }
 
-  return qb
+  const query = qb
     .where('shipments.order_type', 'sales_order')
     .whereIn('shipments.order_id', salesOrderIdsSubquery(db, tenantId, ids));
+  return { query };
 }
 
 export async function applyPortalShipmentsScope(qb, db, tenantId, user) {
@@ -162,7 +173,12 @@ export async function applyPortalShipmentsScope(qb, db, tenantId, user) {
   if (role === Role.SALES_REP || role === Role.SALES) {
     return applySalesRepShipmentsScope(qb, db, tenantId, user);
   }
-  return qb;
+  if (role === Role.MANUFACTURER) {
+    return { query: qb.where('shipments.order_type', 'purchase_order') };
+  }
+  // GET /shipments applies the warehouse-based distributor scope itself; anything else gets nothing.
+  if (role === Role.DISTRIBUTOR) return { query: qb.whereRaw('1 = 0') };
+  return { query: qb };
 }
 
 /** Resolve route/body id (numeric PK or order_number like SO-2025-001). */

@@ -1917,7 +1917,7 @@ router.get('/orders', requirePermission(Permission.ORDERS_READ), async (req, res
           ? baseQuery.whereRaw('1 = 0')
           : baseQuery.whereIn('sales_orders.account_id', accountIds);
     } else {
-      baseQuery = await applyPortalOrdersScope(baseQuery, db, tenantId, req.user);
+      ({ query: baseQuery } = await applyPortalOrdersScope(baseQuery, db, tenantId, req.user));
     }
     
     if (status) baseQuery = baseQuery.where('sales_orders.status', status);
@@ -5191,7 +5191,7 @@ router.get('/shipments', requirePermission(Permission.INVENTORY_READ), async (re
       const whIds = await distributorReceivingWarehouseIdsForUser(tenantId, req.user.email);
       baseQuery = applyDistributorShipmentListScope(baseQuery, whIds, req.user?.userId);
     } else {
-      baseQuery = await applyPortalShipmentsScope(baseQuery, getDb(), tenantId, req.user);
+      ({ query: baseQuery } = await applyPortalShipmentsScope(baseQuery, getDb(), tenantId, req.user));
     }
 
     if (status) baseQuery = baseQuery.where('status', status);

@@ -138,7 +138,7 @@ async function fetchOrders(req, scope) {
             ? q.whereRaw('1 = 0')
             : q.whereIn('sales_orders.account_id', accountIds);
       } else {
-        q = await applyPortalOrdersScope(q, db, tid, req.user);
+        ({ query: q } = await applyPortalOrdersScope(q, db, tid, req.user));
       }
 
       return q.orderBy('sales_orders.created_at', 'desc').limit(limit);
@@ -219,7 +219,7 @@ async function fetchShipments(req, scope) {
     async (db, tid) => {
       if (!tid) return [];
       let q = db('shipments').where({ tenant_id: tid }).whereNull('deleted_at');
-      q = await applyPortalShipmentsScope(q, db, tid, req.user);
+      ({ query: q } = await applyPortalShipmentsScope(q, db, tid, req.user));
       const list = await q.orderBy('created_at', 'desc').limit(limit);
       return hydrateShipmentsWithOrderNumbers(db, tid, list);
     },
